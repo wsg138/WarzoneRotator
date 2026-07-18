@@ -29,3 +29,10 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
 tasks.build {
     dependsOn("shadowJar")
 }
+
+tasks.register<Copy>("releaseJar") {
+    dependsOn(tasks.shadowJar)
+    from(tasks.shadowJar)
+    into(layout.buildDirectory.dir("libs"))
+    rename { "WarzoneRotator.jar" }
+}
