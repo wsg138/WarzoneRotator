@@ -1,5 +1,6 @@
 # WarzoneRotator
 
+[![Codacy Badge](https://api.codacy.com/project/badge/Grade/f27bd3da5be54bf0b973cb47ab893dc6)](https://app.codacy.com/gh/wsg138/WarzoneRotator?utm_source=github.com&utm_medium=referral&utm_content=wsg138/WarzoneRotator&utm_campaign=Badge_Grade)
 [![Build](https://github.com/wsg138/WarzoneRotator/actions/workflows/build.yml/badge.svg)](https://github.com/wsg138/WarzoneRotator/actions/workflows/build.yml)
 [![Codacy Analysis](https://github.com/wsg138/WarzoneRotator/actions/workflows/codacy.yml/badge.svg)](https://github.com/wsg138/WarzoneRotator/actions/workflows/codacy.yml)
 [![Codacy grade](https://app.codacy.com/project/badge/Grade/REPLACE_WITH_CODACY_PROJECT_TOKEN)](https://app.codacy.com/gh/wsg138/WarzoneRotator/dashboard)
