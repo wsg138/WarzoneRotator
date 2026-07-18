@@ -1,0 +1,7 @@
+item-disabled: |-
+  <red><item> is disabled during <white><meta><red>.
+  <gray>The meta changes in <white><time_left><gray>.
+cobweb-unavailable: |-
+  <red>Cobwebs are unavailable during <white><meta><red>.
+  <gray>The meta changes in <white><time_left><gray>.
+rotation-warning: "<yellow><meta> changes in <white><time_left><yellow>. Next: <next_meta><yellow>."

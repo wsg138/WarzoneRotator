@@ -1,0 +1,12 @@
+complexity:
+  CyclomaticComplexMethod:
+    threshold: 30
+  LongMethod:
+    threshold: 100
+  TooManyFunctions:
+    thresholdInClasses: 20
+style:
+  MaxLineLength:
+    maxLineLength: 140
+  ReturnCount:
+    max: 4

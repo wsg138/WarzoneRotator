@@ -1,19 +1,44 @@
-target-region: "warzone"
+# WarzoneRotator configuration. Durations accept 30s, 15m, 2h, or 1h 30m.
+config-version: 2
+
+region:
+  world: world
+  id: warzone
+
+rotation:
+  warning-times: [10m, 5m, 1m, 30s, 10s, 5s, 4s, 3s, 2s, 1s]
+
+messages:
+  blocked-message-cooldown: 2s
+  warning-audience: global # global or warzone
+  transition-audience: global # global or warzone
+
+cobwebs:
+  clear-after: 60s
+  clear-on-meta-change: true
+  clear-on-disable: true
 
 rotations:
-  meta-1:
-    display-name: "&cMelee Restricted"
-    duration: 3600
-    disabled-items:
-      - MACE
-      - TRIDENT
-      - WIND_CHARGE
-    message: "&8[&c!&8] &cThe Meta has rotated! Maces, Spears, and Wind Charges are now disabled."
-  meta-2:
-    display-name: "&bRanged Restricted"
-    duration: 1800
-    disabled-items:
-      - BOW
-      - CROSSBOW
-      - TIPPED_ARROW
-    message: "&8[&c!&8] &cThe Meta has rotated! Ranged weapons are restricted for this rotation."
+  no-mace:
+    display-name: "<red>No Maces"
+    description: "<gray>Maces cannot be used in the warzone."
+    duration: 2h
+    cobwebs-allowed: false
+    disabled-items: [MACE]
+    start-message: "<red>The warzone meta has changed to <white>No Maces<red>."
+
+  cobweb-combat:
+    display-name: "<aqua>Cobweb Combat"
+    description: "<gray>Cobwebs are enabled and clear automatically."
+    duration: 1h
+    cobwebs-allowed: true
+    disabled-items: [ENDER_PEARL, WIND_CHARGE]
+    start-message: "<aqua>The warzone meta has changed to <white>Cobweb Combat<aqua>."
+
+  grounded:
+    display-name: "<gold>Grounded"
+    description: "<gray>Wind charges and spears are disabled."
+    duration: 90m
+    cobwebs-allowed: false
+    disabled-items: [WIND_CHARGE, SPEAR]
+    start-message: "<gold>The warzone meta has changed to <white>Grounded<gold>."

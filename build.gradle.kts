@@ -1,10 +1,15 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
-    kotlin("jvm") version "1.9.22"
-    id("com.github.johnrengelman.shadow") version "8.1.1"
+    kotlin("jvm") version "2.1.20"
+    id("com.gradleup.shadow") version "8.3.6"
+    id("io.gitlab.arturbosch.detekt") version "1.23.8"
+    id("org.jlleitschuh.gradle.ktlint") version "12.1.2"
+    id("org.jetbrains.kotlinx.kover") version "0.9.1"
 }
 
-group = "org.example"
-version = "1.0.0"
+group = "com.lincoln"
+version = "2.0.0-SNAPSHOT"
 
 repositories {
     mavenCentral()
@@ -15,22 +20,38 @@ repositories {
 
 dependencies {
     implementation(kotlin("stdlib"))
-    compileOnly("io.papermc.paper:paper-api:1.20.4-R0.1-SNAPSHOT")
-    compileOnly("com.sk89q.worldguard:worldguard-bukkit:7.0.9")
-    compileOnly("me.clip:placeholderapi:2.11.5")
+    compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
+    compileOnly("com.sk89q.worldguard:worldguard-bukkit:7.0.14")
+    compileOnly("me.clip:placeholderapi:2.11.6")
+
+    testImplementation(kotlin("test"))
+    testImplementation("org.junit.jupiter:junit-jupiter:5.12.2")
+    testImplementation("org.assertj:assertj-core:3.27.3")
+    testImplementation("org.yaml:snakeyaml:2.4")
+    testImplementation("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
 }
 
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
-    kotlinOptions.jvmTarget = "17"
+kotlin {
+    jvmToolchain(21)
+    compilerOptions.jvmTarget.set(JvmTarget.JVM_21)
 }
 
-tasks.build {
-    dependsOn("shadowJar")
+tasks.processResources {
+    filesMatching("plugin.yml") { expand("version" to project.version) }
 }
 
-tasks.register<Copy>("releaseJar") {
-    dependsOn(tasks.shadowJar)
-    from(tasks.shadowJar)
-    into(layout.buildDirectory.dir("libs"))
-    rename { "WarzoneRotator.jar" }
+tasks.test { useJUnitPlatform() }
+
+tasks.shadowJar {
+    archiveFileName.set("WarzoneRotator.jar")
+    minimize()
+}
+
+tasks.build { dependsOn(tasks.shadowJar) }
+tasks.check { dependsOn(tasks.detekt, tasks.ktlintCheck, tasks.koverXmlReport) }
+
+detekt {
+    buildUponDefaultConfig = true
+    allRules = false
+    config.setFrom(files("config/detekt/detekt.yml"))
 }
