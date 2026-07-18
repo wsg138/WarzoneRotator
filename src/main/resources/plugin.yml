@@ -1,0 +1,29 @@
+name: WarzoneRotator
+version: 1.0.0
+main: org.example.warzonerotator.WarzoneRotator
+api-version: '1.20'
+depend: [WorldGuard]
+softdepend: [PlaceholderAPI]
+
+commands:
+  warzone:
+    description: Manage the warzone meta rotations.
+    aliases: [warzonerotator, wzr]
+
+permissions:
+  warzonerotator.admin:
+    description: Grants all WarzoneRotator permissions.
+    default: op
+    children:
+      warzonerotator.command.info: true
+      warzonerotator.command.force: true
+      warzonerotator.command.reload: true
+      warzonerotator.bypass: true
+  warzonerotator.command.info:
+    default: true
+  warzonerotator.command.force:
+    default: op
+  warzonerotator.command.reload:
+    default: op
+  warzonerotator.bypass:
+    default: false

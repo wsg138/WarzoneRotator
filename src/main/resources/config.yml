@@ -1,0 +1,19 @@
+target-region: "warzone"
+
+rotations:
+  meta-1:
+    display-name: "&cMelee Restricted"
+    duration: 3600
+    disabled-items:
+      - MACE
+      - TRIDENT
+      - WIND_CHARGE
+    message: "&8[&c!&8] &cThe Meta has rotated! Maces, Spears, and Wind Charges are now disabled."
+  meta-2:
+    display-name: "&bRanged Restricted"
+    duration: 1800
+    disabled-items:
+      - BOW
+      - CROSSBOW
+      - TIPPED_ARROW
+    message: "&8[&c!&8] &cThe Meta has rotated! Ranged weapons are restricted for this rotation."
