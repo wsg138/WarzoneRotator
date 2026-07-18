@@ -2,7 +2,7 @@
 
 [![Build](https://github.com/wsg138/WarzoneRotator/actions/workflows/build.yml/badge.svg)](https://github.com/wsg138/WarzoneRotator/actions/workflows/build.yml)
 [![Codacy Analysis](https://github.com/wsg138/WarzoneRotator/actions/workflows/codacy.yml/badge.svg)](https://github.com/wsg138/WarzoneRotator/actions/workflows/codacy.yml)
-[![Codacy grade](https://app.codacy.com/project/badge/Grade/REPLACE_WITH_CODACY_PROJECT_TOKEN)](https://app.codacy.com/gh/wsg138/WarzoneRotator/dashboard)
+[![Codacy Badge](https://app.codacy.com/project/badge/Grade/e081750fef7a495db5be1ef746db14a6)](https://app.codacy.com/gh/wsg138/WarzoneRotator/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)
 
 WarzoneRotator is a Paper plugin that cycles through configurable combat metas in a WorldGuard region. Each rotation can disable selected Minecraft materials, broadcast a transition message, and expose its state through PlaceholderAPI.
 
@@ -115,17 +115,6 @@ git push origin v1.0.0
 
 The `Package release` workflow builds `WarzoneRotator.jar` and attaches it to a GitHub release. The repository's [latest release page](https://github.com/wsg138/WarzoneRotator/releases/latest) always provides the current stable download.
 
-## Codacy setup
-
-The repository includes `.codacy.yml` and a Codacy workflow. To enable analysis:
-
-1. Add `wsg138/WarzoneRotator` to Codacy.
-2. Copy the project's token from Codacy.
-3. Add it to GitHub as the repository secret `CODACY_PROJECT_TOKEN`.
-4. Replace `REPLACE_WITH_CODACY_PROJECT_TOKEN` in the grade badge URL above with the project token shown by Codacy.
-
-The workflow reports analysis for pushes and pull requests. The grade badge remains unavailable until the repository is connected to Codacy and has completed its first analysis.
-
 ## License
 
-No license has been selected for this project yet. Until one is added, all rights are reserved by default.
+This project is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE) for the full terms.
