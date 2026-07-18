@@ -19,9 +19,21 @@ class WarzoneRotator : JavaPlugin() {
     override fun onEnable() {
         saveDefaultConfig()
         loadConfigData()
-        // TODO: Call Nexus initialization here based on the library's entry point.
+
+        server.pluginManager.registerEvents(WarzoneListener(this), this)
+
+        getCommand("warzone")?.let { command ->
+            val handler = WarzoneCommand(this)
+            command.setExecutor(handler)
+            command.tabCompleter = handler
+        } ?: logger.warning("The warzone command is missing from plugin.yml")
+
+        if (server.pluginManager.isPluginEnabled("PlaceholderAPI")) {
+            WarzoneExpansion(this).register()
+        }
+
         startRotationTask()
-        logger.info("WarzoneRotator enabled. Nexus will handle listener/command registrations.")
+        logger.info("WarzoneRotator enabled with ${rotations.size} configured rotation(s).")
     }
 
     fun loadConfigData() {
