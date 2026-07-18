@@ -6,6 +6,12 @@
 
 WarzoneRotator is a Paper plugin that cycles through configurable combat metas in a WorldGuard region. Each rotation can disable selected Minecraft materials, broadcast a transition message, and expose its state through PlaceholderAPI.
 
+| Download | Version | Build | Runtime |
+| --- | --- | --- | --- |
+| [WarzoneRotator.jar](https://github.com/wsg138/WarzoneRotator/releases/download/v1.0.0/WarzoneRotator.jar) | [v1.0.0](https://github.com/wsg138/WarzoneRotator/releases/tag/v1.0.0) | [Passing](https://github.com/wsg138/WarzoneRotator/actions/runs/29632502795) | Java 17 / Paper 1.20.4 |
+
+The JAR above is the stable release download. New commits also produce a downloadable artifact in the [Build workflow](https://github.com/wsg138/WarzoneRotator/actions/workflows/build.yml).
+
 ## Features
 
 - Time-based rotation cycling.
