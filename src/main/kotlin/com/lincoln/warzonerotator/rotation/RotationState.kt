@@ -10,6 +10,10 @@ data class RotationState(
 
 data class BlockPosition(val world: String, val x: Int, val y: Int, val z: Int)
 
-data class TemporaryCobweb(val position: BlockPosition, val expiresAtMillis: Long)
+data class TemporaryCobweb(
+    val position: BlockPosition,
+    val expiresAtMillis: Long,
+    val originalBlockData: String = "minecraft:air",
+)
 
 data class RuntimeState(val rotation: RotationState?, val cobwebs: List<TemporaryCobweb>)

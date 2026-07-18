@@ -70,6 +70,7 @@ class RotationStateStore(private val file: File, private val logger: Logger) {
                     "y" to web.position.y,
                     "z" to web.position.z,
                     "expires-at" to web.expiresAtMillis,
+                    "original-block-data" to web.originalBlockData,
                 )
             },
         )
@@ -116,7 +117,11 @@ class RotationStateStore(private val file: File, private val logger: Logger) {
                 fun number(name: String) = (raw[name] as? Number)?.toLong() ?: error("cobweb $name is missing")
                 val world = raw["world"]?.toString().orEmpty()
                 require(world.isNotBlank()) { "cobweb world is blank" }
-                TemporaryCobweb(BlockPosition(world, number("x").toInt(), number("y").toInt(), number("z").toInt()), number("expires-at"))
+                TemporaryCobweb(
+                    BlockPosition(world, number("x").toInt(), number("y").toInt(), number("z").toInt()),
+                    number("expires-at"),
+                    raw["original-block-data"]?.toString() ?: "minecraft:air",
+                )
             }
         return RuntimeState(rotation, cobwebs)
     }

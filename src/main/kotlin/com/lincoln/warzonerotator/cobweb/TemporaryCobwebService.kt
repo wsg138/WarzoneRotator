@@ -5,6 +5,7 @@ import com.lincoln.warzonerotator.rotation.RotationStateStore
 import com.lincoln.warzonerotator.rotation.TemporaryCobweb
 import org.bukkit.Bukkit
 import org.bukkit.Material
+import org.bukkit.block.Block
 import java.time.Clock
 import java.time.Duration
 import java.util.logging.Logger
@@ -25,8 +26,9 @@ class TemporaryCobwebService(
     fun track(
         position: BlockPosition,
         lifetime: Duration,
+        originalBlockData: String,
     ) {
-        val web = TemporaryCobweb(position, Math.addExact(clock.millis(), lifetime.toMillis()))
+        val web = TemporaryCobweb(position, Math.addExact(clock.millis(), lifetime.toMillis()), originalBlockData)
         index.track(web)
         persist()
     }
@@ -35,6 +37,17 @@ class TemporaryCobwebService(
         val changed = index.forget(position)
         if (changed) persist()
         return changed
+    }
+
+    fun isTracked(position: BlockPosition): Boolean = index.values().any { it.position == position }
+
+    fun restoreAndForget(position: BlockPosition): Boolean {
+        val web = index.values().firstOrNull { it.position == position } ?: return false
+        val block = block(position)
+        if (block != null && block.type == Material.COBWEB) restore(block, web.originalBlockData)
+        index.forget(position)
+        persist()
+        return true
     }
 
     fun processExpired() {
@@ -51,16 +64,17 @@ class TemporaryCobwebService(
                 index.track(candidate)
                 continue
             }
-            if (block.type == Material.COBWEB) block.setType(Material.AIR, false)
+            if (block.type == Material.COBWEB) restore(block, candidate.originalBlockData)
             changed = true
         }
         if (changed) persist()
     }
 
     fun clearAll() {
-        index.values().map(TemporaryCobweb::position).forEach { position ->
+        index.values().forEach { web ->
+            val position = web.position
             val block = block(position) ?: return@forEach
-            if (block.type == Material.COBWEB) block.setType(Material.AIR, false)
+            if (block.type == Material.COBWEB) restore(block, web.originalBlockData)
             index.forget(position)
         }
         persist()
@@ -83,6 +97,14 @@ class TemporaryCobwebService(
     fun snapshot(): List<TemporaryCobweb> = index.values()
 
     private fun persist() = store.updateCobwebs(index.values())
+
+    private fun restore(
+        block: Block,
+        blockData: String,
+    ) {
+        runCatching { block.setBlockData(Bukkit.createBlockData(blockData), false) }
+            .onFailure { logger.warning("Cannot restore temporary cobweb at ${block.location}: ${it.message}") }
+    }
 
     private fun block(position: BlockPosition) = Bukkit.getWorld(position.world)?.getBlockAt(position.x, position.y, position.z)
 }

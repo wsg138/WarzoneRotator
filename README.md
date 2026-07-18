@@ -1,8 +1,16 @@
 # WarzoneRotator
 
+[![Build](https://github.com/wsg138/WarzoneRotator/actions/workflows/build.yml/badge.svg)](https://github.com/wsg138/WarzoneRotator/actions/workflows/build.yml)
+[![Codacy Analysis](https://github.com/wsg138/WarzoneRotator/actions/workflows/codacy.yml/badge.svg)](https://github.com/wsg138/WarzoneRotator/actions/workflows/codacy.yml)
+[![Codacy Grade](https://app.codacy.com/project/badge/Grade/e081750fef7a495db5be1ef746db14a6)](https://app.codacy.com/gh/wsg138/WarzoneRotator/dashboard)
+
 WarzoneRotator is a focused Paper plugin that rotates one WorldGuard warzone through ordered PvP metas. A meta restricts use of configured vanilla materials and controls whether temporary cobweb combat is available. Rotation deadlines and cobweb expirations use persisted real-world timestamps, so restarts, reloads, low TPS, and freezes do not lengthen them.
 
-The current `2.0.0-SNAPSHOT` build is a prerelease. It requires Java 21, Paper or Leaf 1.21.11, WorldGuard, and WorldEdit. PlaceholderAPI is optional.
+The current `2.0.0-beta.1` build is a prerelease. It requires Java 21, Paper or Leaf 1.21.11, WorldGuard, WorldEdit, and MaceGuard. PlaceholderAPI is optional.
+
+| Download | Version | Runtime |
+| --- | --- | --- |
+| [WarzoneRotator.jar](https://github.com/wsg138/WarzoneRotator/releases/download/v2.0.0-beta.1/WarzoneRotator.jar) | `2.0.0-beta.1` prerelease | Java 21, Paper/Leaf 1.21.11 |
 
 ## Installation
 
@@ -81,9 +89,11 @@ Startup advances across every elapsed offline rotation but announces only the re
 
 Reload is transactional: the candidate file is fully parsed and validated, and a loaded WorldGuard region is verified before any live value changes. A failed reload leaves the active timer, settings, scheduler, and cobweb records untouched. A successful reload preserves the active deadline when its ID remains; removing that ID selects the first configured rotation and logs the change.
 
-## MaceGuard compatibility
+## MaceGuard and WorldGuard setup
 
-WarzoneRotator never un-cancels another plugin's event. Its denial handler runs before MaceGuard's build handler, while successful placement tracking runs at monitor priority. Configure MaceGuard to allow cobwebs and set `ttl_seconds: 0` so WarzoneRotator is the sole timer owner:
+MaceGuard remains the build authority. WarzoneRotator supplies only the current temporary-cobweb decision through MaceGuard's `WARZONE_ROTATOR` cobweb policy. Do not grant broad cobweb placement in MaceGuard.
+
+The broad WorldGuard warzone must not deny `build`, `block-place`, or `block-break`; use `passthrough allow` there so MaceGuard can apply its selective rules. KOTH and other immutable regions may keep those deny flags and should also set `warzonerotator-cobwebs deny`. Item limits still apply throughout the configured warzone, including KOTH.
 
 ```yaml
 - name: warzone
@@ -93,14 +103,18 @@ WarzoneRotator never un-cancels another plugin's event. Its denial handler runs 
   max: { x: 130, y: 319, z: 130 }
   allow_all_place: false
   allow_all_break: false
-  allowed_place: [COBWEB]
+  allowed_place: []
+  allowed_break: []
   deny_place: []
+  cobweb_policy: WARZONE_ROTATOR
+  allow_break_replaceable: true
   confine_liquids: true
   block_infinite_sources: false
   ttl_seconds: 0
   full_reset_minutes: 0
-  reset_mode: AIR
+  reset_mode: SPARSE_SNAPSHOT
   reset_scope: CHANGED
+  weekly_reset: { enabled: true, day: SUNDAY, time: "04:00", timezone: America/Indiana/Indianapolis }
 ```
 
 ## Migration from 1.x
@@ -123,7 +137,7 @@ Manual server testing should cover WorldGuard boundaries, interactions with the 
 
 - Region unresolved: verify the world is loaded, spelling/case, and WorldGuard region with `/warzone debug`.
 - Reload rejected: run `/warzone validate` and read every detailed console error.
-- Cobweb placement denied by another plugin: permit `COBWEB` in MaceGuard/other protection; WarzoneRotator intentionally does not override cancellations.
+- Cobweb placement denied: verify MaceGuard is enabled, the active meta allows cobwebs, and the WorldGuard `warzonerotator-cobwebs` flag is not denied at that block.
 - Placeholder text missing: confirm PlaceholderAPI loaded before WarzoneRotator and use `/papi reload` only after both are enabled.
 
 Licensed under GPL-3.0; see [LICENSE](LICENSE).

@@ -7,13 +7,17 @@ import com.lincoln.warzonerotator.config.ConfigLoader
 import com.lincoln.warzonerotator.config.PluginConfig
 import com.lincoln.warzonerotator.integration.WarzonePlaceholderExpansion
 import com.lincoln.warzonerotator.message.MessageService
+import com.lincoln.warzonerotator.region.CobwebRegionFlag
 import com.lincoln.warzonerotator.region.WarzoneRegionService
 import com.lincoln.warzonerotator.restriction.ItemRestrictionListener
 import com.lincoln.warzonerotator.restriction.RestrictionService
 import com.lincoln.warzonerotator.rotation.RotationManager
 import com.lincoln.warzonerotator.rotation.RotationStateStore
 import org.bukkit.Bukkit
+import org.bukkit.Location
+import org.bukkit.block.Block
 import org.bukkit.command.CommandSender
+import org.bukkit.entity.Player
 import org.bukkit.plugin.java.JavaPlugin
 import org.bukkit.scheduler.BukkitTask
 import java.io.File
@@ -24,6 +28,7 @@ class WarzoneRotatorPlugin : JavaPlugin() {
     private val loader = ConfigLoader()
     private var clockTask: BukkitTask? = null
     private lateinit var liveConfig: PluginConfig
+    private val cobwebRegionFlag = CobwebRegionFlag()
 
     lateinit var rotations: RotationManager
         private set
@@ -36,6 +41,10 @@ class WarzoneRotatorPlugin : JavaPlugin() {
     var placeholderActive = false
         private set
     val clockTaskActive: Boolean get() = clockTask?.isCancelled == false
+
+    override fun onLoad() {
+        cobwebRegionFlag.register()
+    }
 
     override fun onEnable() {
         saveDefaultConfig()
@@ -72,7 +81,7 @@ class WarzoneRotatorPlugin : JavaPlugin() {
             }
         val restrictions = RestrictionService { rotations.active }
         server.pluginManager.registerEvents(ItemRestrictionListener(restrictions, region, messages), this)
-        server.pluginManager.registerEvents(CobwebListener({ liveConfig }, restrictions, region, cobwebs, messages), this)
+        server.pluginManager.registerEvents(CobwebListener(this, { liveConfig }, restrictions, region, cobwebs, messages), this)
         val handler = WarzoneCommand(this)
         requireNotNull(getCommand("warzone")) { "warzone command missing from plugin.yml" }.also {
             it.setExecutor(handler)
@@ -101,6 +110,26 @@ class WarzoneRotatorPlugin : JavaPlugin() {
         clockTask?.cancel()
         clockTask = null
         if (::cobwebs.isInitialized && ::liveConfig.isInitialized && liveConfig.cobwebs.clearOnDisable) cobwebs.clearAll()
+    }
+
+    /** Optional public bridge for MaceGuard. All conditions must permit the placement. */
+    fun isCobwebPlacementAllowed(
+        player: Player,
+        location: Location,
+    ): Boolean =
+        ::rotations.isInitialized &&
+            region.contains(location) &&
+            cobwebRegionFlag.allows(location) &&
+            (rotations.active.cobwebsAllowed || player.hasPermission("warzonerotator.bypass"))
+
+    fun isTrackedTemporaryCobweb(block: Block): Boolean =
+        ::cobwebs.isInitialized &&
+            cobwebs.isTracked(
+                com.lincoln.warzonerotator.rotation.BlockPosition(block.world.name, block.x, block.y, block.z),
+            )
+
+    fun onMaceGuardWarzoneReset() {
+        if (::cobwebs.isInitialized) cobwebs.discardStale()
     }
 
     fun reloadRuntime(sender: CommandSender) {

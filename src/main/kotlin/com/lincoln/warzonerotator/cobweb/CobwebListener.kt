@@ -11,8 +11,10 @@ import org.bukkit.event.EventPriority
 import org.bukkit.event.Listener
 import org.bukkit.event.block.BlockBreakEvent
 import org.bukkit.event.block.BlockPlaceEvent
+import org.bukkit.plugin.Plugin
 
 class CobwebListener(
+    private val plugin: Plugin,
     private val config: () -> PluginConfig,
     private val restrictions: RestrictionService,
     private val region: WarzoneRegionService,
@@ -42,12 +44,15 @@ class CobwebListener(
     fun onSuccessfulCobwebPlace(event: BlockPlaceEvent) {
         if (event.blockPlaced.type != Material.COBWEB || !region.contains(event.blockPlaced.location)) return
         if (!restrictions.canPlaceCobweb(event.player.hasPermission("warzonerotator.bypass"), true)) return
-        service.track(event.blockPlaced.position(), config().cobwebs.clearAfter)
+        service.track(event.blockPlaced.position(), config().cobwebs.clearAfter, event.blockReplacedState.blockData.asString)
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     fun onBreak(event: BlockBreakEvent) {
-        if (event.block.type == Material.COBWEB) service.forget(event.block.position())
+        if (event.block.type == Material.COBWEB && service.isTracked(event.block.position())) {
+            val position = event.block.position()
+            org.bukkit.Bukkit.getScheduler().runTask(plugin, Runnable { service.restoreAndForget(position) })
+        }
     }
 
     private fun org.bukkit.block.Block.position() = BlockPosition(world.name, x, y, z)

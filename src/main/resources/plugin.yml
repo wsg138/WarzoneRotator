@@ -4,7 +4,7 @@ main: com.lincoln.warzonerotator.WarzoneRotatorPlugin
 api-version: '1.21.11'
 author: P2wn
 depend: [WorldGuard]
-softdepend: [PlaceholderAPI]
+softdepend: [PlaceholderAPI, MaceGuard]
 
 commands:
   warzone:

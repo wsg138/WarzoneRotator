@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "com.lincoln"
-version = "2.0.0-SNAPSHOT"
+version = "2.0.0-beta.1"
 
 repositories {
     mavenCentral()
