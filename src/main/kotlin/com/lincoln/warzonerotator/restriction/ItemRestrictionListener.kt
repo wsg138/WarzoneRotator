@@ -3,7 +3,10 @@ package com.lincoln.warzonerotator.restriction
 import com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent
 import com.lincoln.warzonerotator.message.MessageService
 import com.lincoln.warzonerotator.region.WarzoneRegionService
+import io.papermc.paper.event.player.PlayerArmSwingEvent
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent
 import org.bukkit.Material
+import org.bukkit.enchantments.Enchantment
 import org.bukkit.entity.AbstractArrow
 import org.bukkit.entity.EnderPearl
 import org.bukkit.entity.Player
@@ -17,6 +20,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent
 import org.bukkit.event.entity.EntityShootBowEvent
 import org.bukkit.event.entity.ProjectileLaunchEvent
 import org.bukkit.event.player.PlayerInteractEvent
+import org.bukkit.inventory.EquipmentSlot
 
 class ItemRestrictionListener(
     private val restrictions: RestrictionService,
@@ -38,9 +42,34 @@ class ItemRestrictionListener(
     fun onDirectDamage(event: EntityDamageByEntityEvent) {
         val player = event.damager as? Player ?: return
         val material = player.inventory.itemInMainHand.type
-        if (denied(player, material)) {
+        if (denied(player, material, event.entity.location)) {
             event.isCancelled = true
             messages.denial(player, material)
+        }
+    }
+
+    /** Cancels the vanilla jab before it can apply Lunge against a warzone target. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onPreAttack(event: PrePlayerAttackEntityEvent) {
+        if (!event.willAttack()) return
+        val player = event.player
+        val material = player.inventory.itemInMainHand.type
+        if (denied(player, material, event.attacked.location)) {
+            event.isCancelled = true
+            messages.denial(player, material)
+        }
+    }
+
+    /** Cancels free-air spear jabs, which trigger the vanilla Lunge enchantment. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onSpearArmSwing(event: PlayerArmSwingEvent) {
+        if (event.hand != EquipmentSlot.HAND) return
+        val player = event.player
+        val spear = player.inventory.itemInMainHand
+        if (!spear.type.name.endsWith("_SPEAR") || !spear.containsEnchantment(Enchantment.LUNGE)) return
+        if (denied(player, spear.type)) {
+            event.isCancelled = true
+            messages.denial(player, spear.type)
         }
     }
 
@@ -85,10 +114,12 @@ class ItemRestrictionListener(
     private fun denied(
         player: Player,
         material: Material,
+        target: org.bukkit.Location? = null,
     ): Boolean =
         restrictions.isDisabled(
             material,
             player.hasPermission("warzonerotator.bypass"),
             region.contains(player.location),
+            target?.let(region::contains) == true,
         )
 }

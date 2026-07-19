@@ -39,6 +39,9 @@ class RestrictionServiceTest {
             service.isDisabled(Material.DIAMOND_SWORD, false, true),
         ).isFalse()
 
+    @Test fun `disabled item is denied when an outside player targets the warzone`() =
+        assertThat(service.isDisabled(Material.MACE, false, inside = false, targetInside = true)).isTrue()
+
     @Test fun `projectile and spear materials are denied`() {
         listOf(Material.ENDER_PEARL, Material.WIND_CHARGE, Material.BOW, Material.CROSSBOW, Material.TRIDENT, Material.IRON_SPEAR)
             .forEach { assertThat(service.isDisabled(it, false, true)).isTrue() }
