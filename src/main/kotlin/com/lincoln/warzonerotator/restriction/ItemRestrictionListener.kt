@@ -20,13 +20,19 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent
 import org.bukkit.event.entity.EntityShootBowEvent
 import org.bukkit.event.entity.ProjectileLaunchEvent
 import org.bukkit.event.player.PlayerInteractEvent
+import org.bukkit.event.player.PlayerItemHeldEvent
+import org.bukkit.event.player.PlayerSwapHandItemsEvent
+import org.bukkit.event.player.PlayerVelocityEvent
 import org.bukkit.inventory.EquipmentSlot
+import java.util.UUID
 
 class ItemRestrictionListener(
     private val restrictions: RestrictionService,
     private val region: WarzoneRegionService,
     private val messages: MessageService,
 ) : Listener {
+    private val lungeSuppressionUntilNanos = mutableMapOf<UUID, Long>()
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onInteract(event: PlayerInteractEvent) {
         if (event.action != Action.RIGHT_CLICK_AIR && event.action != Action.RIGHT_CLICK_BLOCK) return
@@ -55,6 +61,7 @@ class ItemRestrictionListener(
         val player = event.player
         val material = player.inventory.itemInMainHand.type
         if (denied(player, material, event.attacked.location)) {
+            suppressLunge(player)
             event.isCancelled = true
             messages.denial(player, material)
         }
@@ -66,11 +73,45 @@ class ItemRestrictionListener(
         if (event.hand != EquipmentSlot.HAND) return
         val player = event.player
         val spear = player.inventory.itemInMainHand
+        val targetInside = player.rayTraceEntities(LUNGE_TARGET_RANGE)?.hitEntity?.location?.let(region::contains) == true
+        if (region.contains(player.location) || targetInside) {
+            suppressLunge(player)
+        }
         if (!spear.type.name.endsWith("_SPEAR") || !spear.containsEnchantment(Enchantment.LUNGE)) return
         if (denied(player, spear.type)) {
             event.isCancelled = true
             messages.denial(player, spear.type)
         }
+    }
+
+    /** Prevents hotbar attribute swaps from bringing a disabled Lunge spear into the main hand. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onHeldItemChange(event: PlayerItemHeldEvent) {
+        val candidate = event.player.inventory.getItem(event.newSlot) ?: return
+        if (hasDisabledLunge(event.player, candidate)) {
+            event.isCancelled = true
+            messages.denial(event.player, candidate.type)
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onSwapHands(event: PlayerSwapHandItemsEvent) {
+        val candidate = event.offHandItem ?: return
+        if (hasDisabledLunge(event.player, candidate)) {
+            event.isCancelled = true
+            messages.denial(event.player, candidate.type)
+        }
+    }
+
+    /**
+     * Lunge can resolve after a client-side attribute swap. This catches its server velocity in
+     * the same attack window, after the spear has become the held item.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    fun onLungeVelocity(event: PlayerVelocityEvent) {
+        val deadline = lungeSuppressionUntilNanos.remove(event.player.uniqueId) ?: return
+        if (System.nanoTime() > deadline) return
+        if (isLungeSpear(event.player.inventory.itemInMainHand)) event.isCancelled = true
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -122,4 +163,21 @@ class ItemRestrictionListener(
             region.contains(player.location),
             target?.let(region::contains) == true,
         )
+
+    private fun hasDisabledLunge(
+        player: Player,
+        item: org.bukkit.inventory.ItemStack,
+    ): Boolean = isLungeSpear(item) && denied(player, item.type)
+
+    private fun isLungeSpear(item: org.bukkit.inventory.ItemStack): Boolean =
+        item.type.name.endsWith("_SPEAR") && item.containsEnchantment(Enchantment.LUNGE)
+
+    private fun suppressLunge(player: Player) {
+        lungeSuppressionUntilNanos[player.uniqueId] = System.nanoTime() + LUNGE_SUPPRESSION_NANOS
+    }
+
+    private companion object {
+        const val LUNGE_TARGET_RANGE = 6
+        const val LUNGE_SUPPRESSION_NANOS = 500_000_000L
+    }
 }
