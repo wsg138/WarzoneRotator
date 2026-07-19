@@ -31,7 +31,7 @@ class ItemRestrictionListener(
     private val region: WarzoneRegionService,
     private val messages: MessageService,
 ) : Listener {
-    private val lungeSuppressionUntilNanos = mutableMapOf<UUID, Long>()
+    private val lungeSuppression = mutableMapOf<UUID, LungeSuppression>()
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     fun onInteract(event: PlayerInteractEvent) {
@@ -61,7 +61,7 @@ class ItemRestrictionListener(
         val player = event.player
         val material = player.inventory.itemInMainHand.type
         if (denied(player, material, event.attacked.location)) {
-            suppressLunge(player)
+            suppressLunge(player, targetInside = region.contains(event.attacked.location))
             event.isCancelled = true
             messages.denial(player, material)
         }
@@ -75,7 +75,7 @@ class ItemRestrictionListener(
         val spear = player.inventory.itemInMainHand
         val targetInside = player.rayTraceEntities(LUNGE_TARGET_RANGE)?.hitEntity?.location?.let(region::contains) == true
         if (region.contains(player.location) || targetInside) {
-            suppressLunge(player)
+            suppressLunge(player, targetInside)
         }
         if (!spear.type.name.endsWith("_SPEAR") || !spear.containsEnchantment(Enchantment.LUNGE)) return
         if (denied(player, spear.type)) {
@@ -109,9 +109,10 @@ class ItemRestrictionListener(
      */
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     fun onLungeVelocity(event: PlayerVelocityEvent) {
-        val deadline = lungeSuppressionUntilNanos.remove(event.player.uniqueId) ?: return
-        if (System.nanoTime() > deadline) return
-        if (isLungeSpear(event.player.inventory.itemInMainHand)) event.isCancelled = true
+        val attempt = lungeSuppression.remove(event.player.uniqueId) ?: return
+        if (System.nanoTime() > attempt.deadlineNanos) return
+        val spear = event.player.inventory.itemInMainHand
+        if (isLungeSpear(spear) && denied(event.player, spear.type, attempt.targetInside)) event.isCancelled = true
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -156,12 +157,18 @@ class ItemRestrictionListener(
         player: Player,
         material: Material,
         target: org.bukkit.Location? = null,
+    ): Boolean = denied(player, material, target?.let(region::contains) == true)
+
+    private fun denied(
+        player: Player,
+        material: Material,
+        targetInside: Boolean,
     ): Boolean =
         restrictions.isDisabled(
             material,
             player.hasPermission("warzonerotator.bypass"),
             region.contains(player.location),
-            target?.let(region::contains) == true,
+            targetInside,
         )
 
     private fun hasDisabledLunge(
@@ -172,12 +179,17 @@ class ItemRestrictionListener(
     private fun isLungeSpear(item: org.bukkit.inventory.ItemStack): Boolean =
         item.type.name.endsWith("_SPEAR") && item.containsEnchantment(Enchantment.LUNGE)
 
-    private fun suppressLunge(player: Player) {
-        lungeSuppressionUntilNanos[player.uniqueId] = System.nanoTime() + LUNGE_SUPPRESSION_NANOS
+    private fun suppressLunge(
+        player: Player,
+        targetInside: Boolean,
+    ) {
+        lungeSuppression[player.uniqueId] = LungeSuppression(System.nanoTime() + LUNGE_SUPPRESSION_NANOS, targetInside)
     }
 
     private companion object {
         const val LUNGE_TARGET_RANGE = 6
         const val LUNGE_SUPPRESSION_NANOS = 500_000_000L
     }
+
+    private data class LungeSuppression(val deadlineNanos: Long, val targetInside: Boolean)
 }
