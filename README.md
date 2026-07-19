@@ -10,7 +10,7 @@ The current `2.0.0-beta.1` build is a prerelease. It requires Java 21, Paper or 
 
 | Download | Version | Runtime |
 | --- | --- | --- |
-| [WarzoneRotator.jar](https://github.com/wsg138/WarzoneRotator/releases/download/v2.0.0-beta.1/WarzoneRotator.jar) | `2.0.0-beta.1` prerelease | Java 21, Paper/Leaf 1.21.11 |
+| [WarzoneRotator.jar](https://github.com/wsg138/WarzoneRotator/releases/download/latest/WarzoneRotator.jar) | rolling `main` prerelease | Java 21, Paper/Leaf 1.21.11 |
 
 ## Installation
 
@@ -129,7 +129,7 @@ Use JDK 21 and the checked-in wrapper:
 ./gradlew clean check shadowJar
 ```
 
-`check` runs JUnit 5, ktlint, Detekt, and Kover XML coverage. The server-ready output is `build/libs/WarzoneRotator.jar`. Pushes and pull requests run the same command; version tags rerun verification and publish that stable filename. Codacy runs separately when `CODACY_PROJECT_TOKEN` is configured.
+`check` runs JUnit 5, ktlint, Detekt, and Kover XML coverage. The server-ready output is `build/libs/WarzoneRotator.jar`. Every push to `main` verifies the build and replaces the rolling `latest` prerelease asset; version tags publish immutable prereleases. Codacy runs separately when `CODACY_PROJECT_TOKEN` is configured.
 
 Manual server testing should cover WorldGuard boundaries, interactions with the server's protection plugins, all projectile consumption paths, PlaceholderAPI reloads, and shutdown while a configured world is unloaded.
 
